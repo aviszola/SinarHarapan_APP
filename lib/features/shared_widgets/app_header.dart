@@ -263,7 +263,11 @@ class _BrandMark extends StatelessWidget {
 class _VDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Container(height: 28, width: 1, color: AppColors.white.withAlpha(20));
+    return Container(
+      height: 28,
+      width: 1,
+      color: AppColors.white.withAlpha(20),
+    );
   }
 }
 
@@ -296,7 +300,6 @@ class _ActiveGuestsChipState extends State<_ActiveGuestsChip> {
     final Color textColor;
     final Color badgeBgColor;
     final Color badgeTextColor;
-    final List<BoxShadow>? shadows;
 
     if (hasGuests) {
       if (_hovered) {
@@ -306,13 +309,6 @@ class _ActiveGuestsChipState extends State<_ActiveGuestsChip> {
         textColor = AppColors.navy900;
         badgeBgColor = AppColors.navy900;
         badgeTextColor = AppColors.orange600;
-        shadows = [
-          BoxShadow(
-            color: AppColors.orange600.withAlpha(115),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ];
       } else {
         bgColor = AppColors.orange600.withAlpha(46);
         borderColor = AppColors.orange500.withAlpha(153);
@@ -320,24 +316,14 @@ class _ActiveGuestsChipState extends State<_ActiveGuestsChip> {
         textColor = AppColors.white;
         badgeBgColor = AppColors.orange600;
         badgeTextColor = AppColors.navy900;
-        shadows = [
-          BoxShadow(
-            color: AppColors.navy900.withAlpha(40),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ];
       }
     } else {
-      bgColor = _hovered
-          ? AppColors.navy700
-          : AppColors.navy700.withAlpha(128);
+      bgColor = _hovered ? AppColors.navy700 : AppColors.navy700.withAlpha(128);
       borderColor = AppColors.white.withAlpha(40);
       iconColor = AppColors.white.withAlpha(180);
       textColor = AppColors.white.withAlpha(180);
       badgeBgColor = Colors.transparent;
       badgeTextColor = Colors.transparent;
-      shadows = null;
     }
 
     return MouseRegion(
@@ -356,7 +342,6 @@ class _ActiveGuestsChipState extends State<_ActiveGuestsChip> {
             color: bgColor,
             borderRadius: AppRadius.roundedMd,
             border: Border.all(color: borderColor, width: 1.2),
-            boxShadow: shadows,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -454,7 +439,10 @@ class _UserChipState extends State<_UserChip> {
             decoration: BoxDecoration(
               color: AppColors.navy500,
               borderRadius: AppRadius.roundedFull,
-              border: Border.all(color: AppColors.white.withAlpha(30), width: 1.5),
+              border: Border.all(
+                color: AppColors.white.withAlpha(30),
+                width: 1.5,
+              ),
             ),
             child: Center(
               child: Text(
@@ -520,7 +508,9 @@ class _UserChipState extends State<_UserChip> {
                 child: AppIcon(
                   AppIcons.logout,
                   size: AppIconSize.medium,
-                  color: _hovered ? AppColors.error : AppColors.white.withAlpha(140),
+                  color: _hovered
+                      ? AppColors.error
+                      : AppColors.white.withAlpha(140),
                   tooltip: 'Keluar dari sistem',
                 ),
               ),
@@ -552,7 +542,7 @@ class ManagerSidebar extends StatelessWidget {
   });
 
   static const _navItems = [
-    (AppIcons.dashboard, 'Ikhtisar'),
+    (AppIcons.dashboard, 'Ringkasan'),
     (AppIcons.room, 'Inventaris Kamar'),
     (AppIcons.report, 'Laporan'),
     (AppIcons.audit, 'Audit Trail'),
@@ -797,15 +787,12 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
             color: isActive
                 ? AppColors.brandNavy
                 : (_hovered
-                    ? AppColors.brandNavy.withAlpha(100)
-                    : Colors.transparent),
+                      ? AppColors.brandNavy.withAlpha(100)
+                      : Colors.transparent),
             borderRadius: AppRadius.rounded,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 10,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
                 AppIcon(
@@ -813,7 +800,9 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
                   size: AppIconSize.medium,
                   color: isActive
                       ? AppColors.white
-                      : (_hovered ? AppColors.white.withAlpha(200) : AppColors.brandNavyTint.withAlpha(160)),
+                      : (_hovered
+                            ? AppColors.white.withAlpha(200)
+                            : AppColors.brandNavyTint.withAlpha(160)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -824,10 +813,10 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: isActive
                           ? AppColors.white
-                          : (_hovered ? AppColors.white.withAlpha(200) : AppColors.brandNavyTint.withAlpha(180)),
-                      fontWeight: isActive
-                          ? FontWeight.w600
-                          : FontWeight.w400,
+                          : (_hovered
+                                ? AppColors.white.withAlpha(200)
+                                : AppColors.brandNavyTint.withAlpha(180)),
+                      fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
                     ),
                   ),
                 ),

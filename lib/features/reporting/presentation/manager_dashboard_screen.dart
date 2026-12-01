@@ -916,15 +916,9 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                borderRadius: AppRadius.rounded,
+                border: Border.all(color: AppColors.border, width: 1),
+                boxShadow: AppElevation.none,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -932,7 +926,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                   Text(
                     'Saluran Pemesanan Tamu',
                     style: AppTextStyles.titleSmall.copyWith(
-                      color: const Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
                     ),
@@ -941,7 +935,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                   Text(
                     'Perbandingan pemesanan Mitra RedDoorz vs Langsung',
                     style: AppTextStyles.caption.copyWith(
-                      color: const Color(0xFF64748B),
+                      color: AppColors.textSecondary,
                       fontSize: 12,
                     ),
                   ),
@@ -1106,15 +1100,9 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                borderRadius: AppRadius.rounded,
+                border: Border.all(color: AppColors.border, width: 1),
+                boxShadow: AppElevation.none,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1122,7 +1110,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                   Text(
                     'Hunian Berdasarkan Lantai',
                     style: AppTextStyles.titleSmall.copyWith(
-                      color: const Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
                     ),
@@ -1131,7 +1119,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                   Text(
                     'Distribusi keterisian kamar aktif saat ini',
                     style: AppTextStyles.caption.copyWith(
-                      color: const Color(0xFF64748B),
+                      color: AppColors.textSecondary,
                       fontSize: 12,
                     ),
                   ),
@@ -1577,6 +1565,15 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
     );
   }
 
+  String _firstNonEmpty(List<dynamic> candidates, {String fallback = '-'}) {
+    for (final value in candidates) {
+      if (value == null) continue;
+      final text = value.toString().trim();
+      if (text.isNotEmpty) return text;
+    }
+    return fallback;
+  }
+
   // TAB 2: Reports & Transaction Table
   Widget _buildReportsTab(NumberFormat currencyFormatter, List<RoomModel> rooms) {
     return Container(
@@ -1685,10 +1682,26 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
           const Divider(height: 1),
 
           if (_isLoadingTransactions)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(
-                child: CircularProgressIndicator(color: AppColors.brandNavy),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                children: List.generate(
+                  4,
+                  (_) => const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      children: [
+                        Expanded(flex: 2, child: SkeletonBox(width: double.infinity, height: 18)),
+                        SizedBox(width: 12),
+                        Expanded(flex: 1, child: SkeletonBox(width: double.infinity, height: 18)),
+                        SizedBox(width: 12),
+                        Expanded(flex: 2, child: SkeletonBox(width: double.infinity, height: 18)),
+                        SizedBox(width: 12),
+                        Expanded(flex: 2, child: SkeletonBox(width: double.infinity, height: 18)),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             )
           else if (_transactions.isEmpty)
@@ -1733,19 +1746,50 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                           Builder(
                             builder: (context) {
                               final tx = _transactions[i];
-                              final invoice = tx['invoiceNumber']?.toString() ?? '-';
-                              final roomNum = tx['roomNumber']?.toString() ?? '-';
-                              final guest = tx['guestName'] != null && tx['guestName'].toString().trim().isNotEmpty
-                                  ? tx['guestName'].toString()
-                                  : '-';
-                              final channel = tx['bookingSource'] != null && tx['bookingSource'].toString().trim().isNotEmpty
-                                  ? tx['bookingSource'].toString()
-                                  : (tx['paymentMethod']?.toString() ?? '-');
+                              final roomMap = tx['room'] is Map ? tx['room'] as Map : null;
+                              final guestMap = tx['guest'] is Map ? tx['guest'] as Map : null;
+                              final resMap = tx['reservation'] is Map ? tx['reservation'] as Map : null;
+                              final resRoomMap = resMap?['room'] is Map ? resMap!['room'] as Map : null;
+                              final resGuestMap = resMap?['guest'] is Map ? resMap!['guest'] as Map : null;
+
+                              final invoice = _firstNonEmpty([
+                                tx['invoiceNumber'],
+                                tx['invoice_number'],
+                                resMap?['invoiceNumber'],
+                              ]);
+                              final roomNum = _firstNonEmpty([
+                                tx['roomNumber'],
+                                roomMap?['roomNumber'],
+                                roomMap?['number'],
+                                roomMap?['room_number'],
+                                resMap?['roomNumber'],
+                                resRoomMap?['roomNumber'],
+                                tx['room_number'],
+                              ]);
+                              final guest = _firstNonEmpty([
+                                tx['guestName'],
+                                guestMap?['fullName'],
+                                guestMap?['name'],
+                                guestMap?['full_name'],
+                                resMap?['guestName'],
+                                resGuestMap?['fullName'],
+                                resGuestMap?['name'],
+                                tx['guest_name'],
+                              ]);
+                              final channel = _firstNonEmpty([
+                                tx['bookingSource'],
+                                tx['booking_source'],
+                                resMap?['bookingSource'],
+                                tx['paymentMethod'],
+                                tx['payment_method'],
+                              ]);
                               final rawAmt = tx['totalAmount'] ?? tx['amount'] ?? 0;
                               final amt = rawAmt is num ? rawAmt : num.tryParse(rawAmt.toString()) ?? 0;
-                              final status = tx['paymentStatus'] != null && tx['paymentStatus'].toString().trim().isNotEmpty
-                                  ? tx['paymentStatus'].toString().toUpperCase()
-                                  : (tx['status']?.toString().toUpperCase() ?? '-');
+                              final status = _firstNonEmpty([
+                                tx['paymentStatus'],
+                                tx['payment_status'],
+                                tx['status'],
+                              ]).toUpperCase();
 
                               return Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -1895,32 +1939,40 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
           const Divider(height: 1),
 
           if (_isLoadingAuditLogs)
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.xl),
-              child: Center(child: CircularProgressIndicator()),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                children: List.generate(
+                  4,
+                  (_) => const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      children: [
+                        SkeletonBox(width: 36, height: 36),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SkeletonBox(width: 220, height: 14),
+                              SizedBox(height: 6),
+                              SkeletonBox(width: 320, height: 12),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             )
           else if (filteredLogs.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-              child: Center(
-                child: Column(
-                  children: [
-                    const AppIcon.large(AppIcons.emptyState, color: AppColors.textDisabled),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Tidak ada catatan aktivitas pada kategori ini',
-                      style: AppTypography.bodySm.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.navy900,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Pilih filter lain atau lakukan tindakan di sistem untuk melihat rekaman log.',
-                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                    ),
-                  ],
-                ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: EmptyStateWidget(
+                icon: AppIcons.emptyState,
+                title: 'Tidak ada catatan aktivitas pada kategori ini',
+                message: 'Pilih filter lain atau lakukan tindakan di sistem untuk melihat rekaman log.',
               ),
             )
           else
@@ -2175,13 +2227,13 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
     final isSelected = _auditLogFilter == key;
     return InkWell(
       onTap: () => setState(() => _auditLogFilter = key),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: AppRadius.roundedFull,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.navy900 : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: AppRadius.roundedFull,
           border: Border.all(
             color: isSelected ? AppColors.navy900 : AppColors.border,
           ),

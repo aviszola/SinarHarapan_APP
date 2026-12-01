@@ -85,5 +85,32 @@ void main() {
         file.deleteSync();
       } catch (_) {}
     });
+
+    test('generateThermalReceiptPdf generates valid 80mm and 58mm thermal PDF bytes', () async {
+      final bytes80 = await InvoicePdfService.generateThermalReceiptPdf(
+        room: sampleRoom,
+        roomTotal: 700000,
+        lateFee: 50000,
+        grandTotal: 750000,
+        receptionistName: 'Siti Rahmawati',
+        invoiceNumber: 'INV/SH/20260930/0004',
+        paperSize: ThermalPaperSize.mm80,
+      );
+
+      expect(bytes80, isNotEmpty);
+      expect(String.fromCharCodes(bytes80.take(4)), equals('%PDF'));
+
+      final bytes58 = await InvoicePdfService.generateThermalReceiptPdf(
+        room: sampleRoom,
+        roomTotal: 700000,
+        grandTotal: 700000,
+        receptionistName: 'Siti Rahmawati',
+        invoiceNumber: 'INV/SH/20260930/0005',
+        paperSize: ThermalPaperSize.mm58,
+      );
+
+      expect(bytes58, isNotEmpty);
+      expect(String.fromCharCodes(bytes58.take(4)), equals('%PDF'));
+    });
   });
 }

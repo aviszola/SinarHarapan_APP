@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_icons.dart';
+import '../../../theme/app_spacing.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../shared_widgets/empty_state.dart';
 
@@ -164,15 +165,9 @@ class _ExecutiveTrendChartState extends State<ExecutiveTrendChart> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: AppRadius.rounded,
+        border: Border.all(color: AppColors.border, width: 1),
+        boxShadow: AppElevation.none,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -196,7 +191,7 @@ class _ExecutiveTrendChartState extends State<ExecutiveTrendChart> {
                             ? 'Pendapatan Harian'
                             : 'Kedatangan Tamu Harian',
                         style: AppTextStyles.titleSmall.copyWith(
-                          color: const Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
                         ),
@@ -523,9 +518,9 @@ class _ExecutiveTrendChartState extends State<ExecutiveTrendChart> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+        color: AppColors.bgSubtle,
+        borderRadius: AppRadius.rounded,
+        border: Border.all(color: AppColors.border, width: 1),
       ),
       padding: const EdgeInsets.all(3),
       child: Row(
@@ -534,30 +529,22 @@ class _ExecutiveTrendChartState extends State<ExecutiveTrendChart> {
           final isSelected = opt.$1 == value;
           return InkWell(
             onTap: () => onChanged(opt.$1),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: AppRadius.rounded,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.white : Colors.transparent,
-                borderRadius: BorderRadius.circular(6),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1),
-                        )
-                      ]
-                    : null,
+                color: isSelected ? AppColors.surface : Colors.transparent,
+                borderRadius: AppRadius.rounded,
+                boxShadow: isSelected ? AppElevation.subtle : AppElevation.none,
               ),
               child: Text(
                 opt.$2,
                 style: AppTextStyles.caption.copyWith(
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   color: isSelected
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFF64748B),
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
                   fontSize: 12,
                 ),
               ),

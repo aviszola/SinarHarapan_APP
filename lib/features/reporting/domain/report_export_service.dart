@@ -611,27 +611,30 @@ class ReportExportService {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      'HOTEL SINAR HARAPAN',
-                      style: pw.TextStyle(
-                        fontSize: 18,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColor.fromHex('#001B4E'),
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'HOTEL SINAR HARAPAN',
+                        style: pw.TextStyle(
+                          fontSize: 18,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColor.fromHex('#001B4E'),
+                        ),
                       ),
-                    ),
-                    pw.Text(
-                      'Mitra Resmi RedDoorz | Property Management System (PMS)',
-                      style: pw.TextStyle(fontSize: 10, color: PdfColor.fromHex('#4B5563')),
-                    ),
-                    pw.Text(
-                      'Jl. Raya Sinar Harapan No. 88, Jawa Timur | Telp: (031) 8876543',
-                      style: pw.TextStyle(fontSize: 8.5, color: PdfColor.fromHex('#6B7280')),
-                    ),
-                  ],
+                      pw.Text(
+                        'Mitra Resmi RedDoorz | Property Management System (PMS)',
+                        style: pw.TextStyle(fontSize: 10, color: PdfColor.fromHex('#4B5563')),
+                      ),
+                      pw.Text(
+                        'Jl. Bengawan Solo No. 100, Jrebeng Kulon, Kec. Kedopok, Kota Probolinggo, Jawa Timur 67229 | Telp: (031) 8876543',
+                        style: pw.TextStyle(fontSize: 8.5, color: PdfColor.fromHex('#6B7280')),
+                      ),
+                    ],
+                  ),
                 ),
+                pw.SizedBox(width: 16),
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
