@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
+import 'core/config/app_config.dart';
 import 'core/network/api_client.dart';
 
 void main() async {
@@ -40,6 +42,10 @@ void main() async {
   GoogleFonts.config.allowRuntimeFetching = true;
   // Initialize locale data for Bahasa Indonesia date formatting
   await initializeDateFormatting('id', null);
+  // Log konfigurasi environment aktif pada build non-release
+  if (!kReleaseMode) {
+    debugPrint('[AppConfig] baseUrl=${AppConfig.baseUrl}, useMock=${AppConfig.useMock}');
+  }
   // Inisialisasi token tersimpan dari secure vault
   await ApiClient().init();
   runApp(const ProviderScope(child: SinarHarapanPmsApp()));
