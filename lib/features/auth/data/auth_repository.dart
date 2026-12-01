@@ -93,7 +93,8 @@ class AuthRepository {
       }
       rethrow;
     } catch (e) {
-      throw ApiException(e.toString());
+      throw ApiException('Tidak dapat terhubung ke server: $e',
+          code: ApiErrorCode.networkError);
     }
   }
 

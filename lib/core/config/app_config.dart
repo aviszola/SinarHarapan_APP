@@ -2,17 +2,17 @@ import 'package:flutter/foundation.dart';
 
 class AppConfig {
   // Base URL dari --dart-define=BASE_URL=...
-  // Default langsung terhubung ke backend server produksi di Railway
+  // Default terhubung ke backend server produksi di VPS
   static const String _envBaseUrl = String.fromEnvironment('BASE_URL');
 
   static String get baseUrl {
     if (_envBaseUrl.isNotEmpty) {
       return _cleanUrl(_envBaseUrl);
     }
-    return 'https://sinar-harapan-backend-production.up.railway.app/api';
+    return 'https://api-sh.scyter.my.id/api';
   }
 
-  // Mock hanya dihormati jika BUKAN ReleaseMode (!kReleaseMode) dan diaktifkan via --dart-define=USE_MOCK=true
+  // Mock hanya dihormati jika BUKAN ReleaseMode (!kReleaseMode) dan diaktifkan secara eksplisit via --dart-define=USE_MOCK=true
   static const bool _envUseMock = bool.fromEnvironment('USE_MOCK', defaultValue: false);
   static const String _envUseMockStr = String.fromEnvironment('USE_MOCK');
   static bool? _mockOverrideForTesting;
