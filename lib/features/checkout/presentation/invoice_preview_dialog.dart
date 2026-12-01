@@ -138,7 +138,7 @@ class _InvoicePreviewDialogState extends State<InvoicePreviewDialog> {
     }
   }
 
-  Future<void> _handlePrint(String invoiceNumber) async {
+  Future<void> _handlePrint(String invoiceNumber, {ThermalPaperSize paperSize = ThermalPaperSize.mm80}) async {
     if (_isPrinting) return;
     setState(() => _isPrinting = true);
     try {
@@ -151,6 +151,7 @@ class _InvoicePreviewDialogState extends State<InvoicePreviewDialog> {
         grandTotal: widget.grandTotal,
         receptionistName: widget.receptionistName,
         invoiceNumber: invoiceNumber,
+        paperSize: paperSize,
       );
     } catch (e) {
       if (mounted) {
@@ -390,28 +391,32 @@ class _InvoicePreviewDialogState extends State<InvoicePreviewDialog> {
                         // Official Letterhead
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'HOTEL SINAR HARAPAN',
-                                  style: AppTypography.h3.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 1,
-                                    color: AppColors.navy900,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'HOTEL SINAR HARAPAN',
+                                    style: AppTypography.h3.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1,
+                                      color: AppColors.navy900,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  'Jl. Panglima Sudirman No. 88, Jawa Timur',
-                                  style: AppTypography.caption,
-                                ),
-                                Text(
-                                  'Telp/WA: 0812-3456-7890 • frontdesk@sinarharapan.com',
-                                  style: AppTypography.caption,
-                                ),
-                              ],
+                                  Text(
+                                    'Jl. Bengawan Solo No. 100, Jrebeng Kulon, Kec. Kedopok, Kota Probolinggo, Jawa Timur 67229',
+                                    style: AppTypography.caption,
+                                  ),
+                                  Text(
+                                    'Telp/WA: 0812-3456-7890 • frontdesk@sinarharapan.com',
+                                    style: AppTypography.caption,
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 12),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
@@ -710,12 +715,29 @@ class _InvoicePreviewDialogState extends State<InvoicePreviewDialog> {
                         },
                       ),
 
-                      AppButton(
-                        label: 'Thermal Printer',
-                        variant: AppButtonVariant.secondary,
-                        icon: AppIcons.print,
-                        isLoading: _isPrinting,
-                        onPressed: _isPrinting ? null : () => _handlePrint(invoiceNumber),
+                      PopupMenuButton<ThermalPaperSize>(
+                        enabled: !_isPrinting,
+                        tooltip: 'Pilih ukuran kertas printer thermal',
+                        onSelected: (size) => _handlePrint(invoiceNumber, paperSize: size),
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(
+                            value: ThermalPaperSize.mm80,
+                            child: Text('Struk Thermal 80mm (Standar Kasir)'),
+                          ),
+                          PopupMenuItem(
+                            value: ThermalPaperSize.mm58,
+                            child: Text('Struk Thermal 58mm (Mini / Bluetooth)'),
+                          ),
+                        ],
+                        child: IgnorePointer(
+                          child: AppButton(
+                            label: 'Thermal Printer',
+                            variant: AppButtonVariant.secondary,
+                            icon: AppIcons.print,
+                            isLoading: _isPrinting,
+                            onPressed: _isPrinting ? null : () {},
+                          ),
+                        ),
                       ),
 
                       // Download PDF (Menyimpan berkas PDF faktur ke penyimpanan lokal)

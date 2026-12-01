@@ -89,7 +89,7 @@ class _WhatsAppReceiptDialogState extends State<WhatsAppReceiptDialog> {
     final sb = StringBuffer();
     sb.writeln('📸 *LAMPIRAN FOTO STRUK & BUKTI PEMBAYARAN RESMI*');
     sb.writeln('*HOTEL SINAR HARAPAN (Mitra Resmi RedDoorz)*');
-    sb.writeln('Jl. Panglima Sudirman No. 88, Jawa Timur');
+    sb.writeln('Jl. Bengawan Solo No. 100, Jrebeng Kulon, Kec. Kedopok, Kota Probolinggo, Jawa Timur 67229');
     sb.writeln('==================================');
     sb.writeln('No. Faktur    : *$invoiceNumber*');
     sb.writeln('Nama Tamu     : *$guestName*');
@@ -792,15 +792,9 @@ class _WhatsAppReceiptDialogState extends State<WhatsAppReceiptDialog> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1F000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
+        borderRadius: AppRadius.rounded,
+        border: Border.all(color: AppColors.border, width: 1.2),
+        boxShadow: AppElevation.modal,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -843,7 +837,7 @@ class _WhatsAppReceiptDialogState extends State<WhatsAppReceiptDialog> {
                 ),
                 const SizedBox(height: 2),
                 const Text(
-                  'Jl. Panglima Sudirman No. 88, Jawa Timur',
+                  'Jl. Bengawan Solo No. 100, Jrebeng Kulon, Kec. Kedopok, Kota Probolinggo, Jawa Timur 67229',
                   style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
                 ),
                 const Text(

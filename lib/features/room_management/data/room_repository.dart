@@ -87,6 +87,41 @@ class RoomRepository {
     _inMemoryMockRooms = List<RoomModel>.from(kRealHotelRooms);
   }
 
+  static final _uuidRegex = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  static bool _isUuid(String value) => _uuidRegex.hasMatch(value.trim());
+
+  static String _normalizeRoomNumber(String numStr) {
+    final trimmed = numStr.trim().toUpperCase();
+    return trimmed.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+  }
+
+  Future<String> _resolveBackendRoomUuid(String localIdOrNumber) async {
+    final cleanTarget = _normalizeRoomNumber(
+      localIdOrNumber.replaceFirst(RegExp(r'^rm-', caseSensitive: false), ''),
+    );
+    try {
+      final res = await _api.get('/rooms');
+      if (res is List) {
+        for (final item in res) {
+          if (item is Map<String, dynamic>) {
+            final serverId = item['id']?.toString() ?? '';
+            final serverNum = _normalizeRoomNumber(item['roomNumber']?.toString() ?? '');
+            if (_isUuid(serverId) && serverNum == cleanTarget) {
+              return serverId;
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    throw ApiException(
+      'Kamar $cleanTarget belum terdaftar di database server. Minta Manajer melakukan sinkronisasi kamar terlebih dahulu.',
+      code: ApiErrorCode.validationError,
+    );
+  }
+
   static String _toBackendRoomType(String localType) {
     switch (localType.toUpperCase()) {
       case 'KIPAS':
@@ -437,8 +472,13 @@ class RoomRepository {
     }
     if (idImageUrl != null && idImageUrl.isNotEmpty) guest['idImageUrl'] = idImageUrl;
 
+    var targetRoomId = roomId;
+    if (!_isUuid(targetRoomId)) {
+      targetRoomId = await _resolveBackendRoomUuid(targetRoomId);
+    }
+
     final body = <String, dynamic>{
-      'roomId': roomId,
+      'roomId': targetRoomId,
       'bookingSource': bookingSource,
       'guest': guest,
       'checkInTime': checkInTime,

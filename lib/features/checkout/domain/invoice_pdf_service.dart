@@ -9,6 +9,12 @@ import 'package:printing/printing.dart';
 
 import '../../room_management/domain/room_model.dart';
 
+/// Ukuran kertas gulung (roll) untuk printer thermal POS
+enum ThermalPaperSize {
+  mm80,
+  mm58,
+}
+
 /// Layanan penghasil dan penyimpan berkas Faktur / Invoice PDF resmi Hotel Sinar Harapan.
 class InvoicePdfService {
   InvoicePdfService._();
@@ -63,33 +69,36 @@ class InvoicePdfService {
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Text(
-                        'HOTEL SINAR HARAPAN',
-                        style: pw.TextStyle(
-                          fontSize: 20,
-                          fontWeight: pw.FontWeight.bold,
-                          color: navyPrimary,
-                          letterSpacing: 1.1,
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(
+                          'HOTEL SINAR HARAPAN',
+                          style: pw.TextStyle(
+                            fontSize: 20,
+                            fontWeight: pw.FontWeight.bold,
+                            color: navyPrimary,
+                            letterSpacing: 1.1,
+                          ),
                         ),
-                      ),
-                      pw.SizedBox(height: 3),
-                      pw.Text(
-                        'Mitra Resmi RedDoorz  |  Property Management System (PMS)',
-                        style: pw.TextStyle(fontSize: 9.5, color: textMuted),
-                      ),
-                      pw.Text(
-                        'Jl. Panglima Sudirman No. 88, Jawa Timur  |  Telp/WA: 0812-3456-7890',
-                        style: pw.TextStyle(fontSize: 8.5, color: textMuted),
-                      ),
-                      pw.Text(
-                        'Email: frontdesk@sinarharapan.com  |  Sistem Kasir Resepsionis',
-                        style: pw.TextStyle(fontSize: 8.5, color: textMuted),
-                      ),
-                    ],
+                        pw.SizedBox(height: 3),
+                        pw.Text(
+                          'Mitra Resmi RedDoorz  |  Property Management System (PMS)',
+                          style: pw.TextStyle(fontSize: 9.5, color: textMuted),
+                        ),
+                        pw.Text(
+                          'Jl. Bengawan Solo No. 100, Jrebeng Kulon, Kec. Kedopok, Kota Probolinggo, Jawa Timur 67229  |  Telp/WA: 0812-3456-7890',
+                          style: pw.TextStyle(fontSize: 8.5, color: textMuted),
+                        ),
+                        pw.Text(
+                          'Email: frontdesk@sinarharapan.com  |  Sistem Kasir Resepsionis',
+                          style: pw.TextStyle(fontSize: 8.5, color: textMuted),
+                        ),
+                      ],
+                    ),
                   ),
+                  pw.SizedBox(width: 16),
                   pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.end,
                     children: [
@@ -450,7 +459,7 @@ class InvoicePdfService {
                     crossAxisAlignment: pw.CrossAxisAlignment.center,
                     children: [
                       pw.Text(
-                        'Jawa Timur, ${DateFormat("dd MMMM yyyy", "id_ID").format(now)}',
+                        'Probolinggo, ${DateFormat("dd MMMM yyyy", "id_ID").format(now)}',
                         style: pw.TextStyle(fontSize: 8, color: textMuted),
                       ),
                       pw.Text('Resepsionis / Kasir Front Office,', style: pw.TextStyle(fontSize: 8, color: textMuted)),
@@ -532,7 +541,160 @@ class InvoicePdfService {
     return savedPath;
   }
 
-  /// Cetak struk/faktur langsung ke printer thermal atau printer sistem
+  /// Menghasilkan byte berkas PDF struk thermal ukuran 80mm (roll80) atau 58mm (roll57)
+  static Future<Uint8List> generateThermalReceiptPdf({
+    required RoomModel room,
+    required double roomTotal,
+    double lateFee = 0,
+    double minibarFee = 0,
+    double damageFee = 0,
+    required double grandTotal,
+    required String receptionistName,
+    required String invoiceNumber,
+    ThermalPaperSize paperSize = ThermalPaperSize.mm80,
+    DateTime? issueDate,
+  }) async {
+    final doc = pw.Document();
+    final now = issueDate ?? DateTime.now();
+    final is58 = paperSize == ThermalPaperSize.mm58;
+
+    final pageFormat = is58
+        ? PdfPageFormat.roll57.copyWith(
+            marginLeft: 2.5 * PdfPageFormat.mm,
+            marginRight: 2.5 * PdfPageFormat.mm,
+            marginTop: 3 * PdfPageFormat.mm,
+            marginBottom: 4 * PdfPageFormat.mm,
+          )
+        : PdfPageFormat.roll80.copyWith(
+            marginLeft: 4 * PdfPageFormat.mm,
+            marginRight: 4 * PdfPageFormat.mm,
+            marginTop: 4 * PdfPageFormat.mm,
+            marginBottom: 5 * PdfPageFormat.mm,
+          );
+
+    final baseFont = is58 ? 7.5 : 8.5;
+    final titleFont = is58 ? 10.0 : 11.5;
+    final totalFont = is58 ? 9.5 : 11.0;
+
+    final checkInStr = room.checkInTime != null
+        ? DateFormat('dd/MM/yy HH:mm', 'id_ID').format(room.checkInTime!)
+        : DateFormat('dd/MM/yy HH:mm', 'id_ID').format(now);
+    final checkOutStr = room.expectedCheckOutTime != null
+        ? DateFormat('dd/MM/yy 12:00', 'id_ID').format(room.expectedCheckOutTime!)
+        : '-';
+    final printedStr = DateFormat('dd/MM/yy HH:mm', 'id_ID').format(now);
+
+    final isReddoorz = room.bookingSource?.toUpperCase() == 'REDDOORZ';
+    final channelLabel = isReddoorz
+        ? 'RedDoorz${room.reddoorzBookingCode != null ? ' (${room.reddoorzBookingCode})' : ''}'
+        : 'Walk-In';
+
+    pw.Widget kvRow(String label, String value, {bool bold = false, double? fontSize}) {
+      final sz = fontSize ?? baseFont;
+      final style = pw.TextStyle(
+        fontSize: sz,
+        fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+        color: PdfColors.black,
+      );
+      return pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
+        child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Expanded(flex: 5, child: pw.Text(label, style: style)),
+            pw.SizedBox(width: 4),
+            pw.Expanded(
+              flex: 6,
+              child: pw.Text(value, style: style, textAlign: pw.TextAlign.right),
+            ),
+          ],
+        ),
+      );
+    }
+
+    pw.Widget dashedDivider() => pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(vertical: 4),
+          child: pw.Divider(
+            thickness: 0.6,
+            borderStyle: pw.BorderStyle.dashed,
+            color: PdfColors.black,
+          ),
+        );
+
+    doc.addPage(
+      pw.Page(
+        pageFormat: pageFormat,
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            mainAxisSize: pw.MainAxisSize.min,
+            children: [
+              pw.Text(
+                'HOTEL SINAR HARAPAN',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(
+                  fontSize: titleFont,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColors.black,
+                ),
+              ),
+              pw.SizedBox(height: 1.5),
+              pw.Text(
+                'Mitra Resmi RedDoorz',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(fontSize: baseFont - 0.5, color: PdfColors.black),
+              ),
+              pw.Text(
+                'Jl. Bengawan Solo No. 100, Jrebeng Kulon, Kec. Kedopok, Kota Probolinggo, Jawa Timur 67229',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(fontSize: baseFont - 1, color: PdfColors.black),
+              ),
+              pw.Text(
+                'Struk Pembayaran Resmi',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(fontSize: baseFont - 0.5, color: PdfColors.black),
+              ),
+              dashedDivider(),
+              kvRow('No. Faktur', invoiceNumber, bold: true),
+              kvRow('Tanggal', printedStr),
+              kvRow('Kasir', receptionistName),
+              dashedDivider(),
+              kvRow('Tamu', room.activeGuestName ?? '-'),
+              kvRow('Kamar', '${room.roomNumber} (${room.roomType})'),
+              kvRow('Kanal', channelLabel),
+              kvRow('Check-In', checkInStr),
+              kvRow('Check-Out', checkOutStr),
+              dashedDivider(),
+              kvRow('Sewa Kamar', _currencyFormatter.format(roomTotal)),
+              if (lateFee > 0) kvRow('Denda Terlambat', _currencyFormatter.format(lateFee)),
+              if (minibarFee > 0) kvRow('Minibar', _currencyFormatter.format(minibarFee)),
+              if (damageFee > 0) kvRow('Biaya Kerusakan', _currencyFormatter.format(damageFee)),
+              dashedDivider(),
+              kvRow('TOTAL BAYAR', _currencyFormatter.format(grandTotal), bold: true, fontSize: totalFont),
+              kvRow('Status', 'LUNAS / PAID', bold: true),
+              dashedDivider(),
+              pw.Text(
+                'Terima kasih atas kunjungan Anda.',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(fontSize: baseFont, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.SizedBox(height: 2),
+              pw.Text(
+                'Simpan struk ini sebagai bukti transaksi sah.',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(fontSize: baseFont - 1),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    return doc.save();
+  }
+
+  /// Cetak struk langsung ke printer thermal (80mm atau 58mm) melalui dialog sistem
   static Future<void> printReceipt({
     required RoomModel room,
     required double roomTotal,
@@ -542,8 +704,9 @@ class InvoicePdfService {
     required double grandTotal,
     required String receptionistName,
     required String invoiceNumber,
+    ThermalPaperSize paperSize = ThermalPaperSize.mm80,
   }) async {
-    final bytes = await generateInvoicePdf(
+    final bytes = await generateThermalReceiptPdf(
       room: room,
       roomTotal: roomTotal,
       lateFee: lateFee,
@@ -552,12 +715,17 @@ class InvoicePdfService {
       grandTotal: grandTotal,
       receptionistName: receptionistName,
       invoiceNumber: invoiceNumber,
+      paperSize: paperSize,
     );
 
+    final format = paperSize == ThermalPaperSize.mm58
+        ? PdfPageFormat.roll57
+        : PdfPageFormat.roll80;
     final cleanInvoice = invoiceNumber.replaceAll(RegExp(r'[/\\?%*:|"<>]'), '_');
     await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => bytes,
-      name: 'Struk_Faktur_$cleanInvoice',
+      format: format,
+      onLayout: (PdfPageFormat _) async => bytes,
+      name: 'Struk_Thermal_$cleanInvoice',
     );
   }
 
