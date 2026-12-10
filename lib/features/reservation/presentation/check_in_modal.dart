@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart' show Uint8List, compute, kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show Uint8List, compute, kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,26 +63,58 @@ class CheckInModal extends ConsumerStatefulWidget {
     String? detectedNik;
     String? detectedName;
     String? detectedAddress;
-    final String detectedNationality = documentType == 'PASSPORT' ? 'WNA' : 'Indonesia';
+    final String detectedNationality = documentType == 'PASSPORT'
+        ? 'WNA'
+        : 'Indonesia';
 
     // Gunakan pembatas non-alfanumerik agar 'ktp_3578012409890002_budi.jpg' tetap terdeteksi
     // meskipun '_' dianggap word-character oleh '\b' regex standar.
     if (documentType == 'SIM') {
-      final simMatch = RegExp(r'(?:^|[^0-9])(\d{12,16})(?:[^0-9]|$)').firstMatch(filename);
+      final simMatch = RegExp(
+        r'(?:^|[^0-9])(\d{12,16})(?:[^0-9]|$)',
+      ).firstMatch(filename);
       if (simMatch != null) detectedNik = simMatch.group(1);
     } else if (documentType == 'PASSPORT') {
-      final passMatch =
-          RegExp(r'(?:^|[^A-Za-z0-9])([A-Za-z]\d{7,8})(?:[^A-Za-z0-9]|$)').firstMatch(filename);
+      final passMatch = RegExp(
+        r'(?:^|[^A-Za-z0-9])([A-Za-z]\d{7,8})(?:[^A-Za-z0-9]|$)',
+      ).firstMatch(filename);
       if (passMatch != null) detectedNik = passMatch.group(1)?.toUpperCase();
     } else {
-      final nikMatch = RegExp(r'(?:^|[^0-9])(\d{16})(?:[^0-9]|$)').firstMatch(filename);
+      final nikMatch = RegExp(
+        r'(?:^|[^0-9])(\d{16})(?:[^0-9]|$)',
+      ).firstMatch(filename);
       if (nikMatch != null) detectedNik = nikMatch.group(1);
     }
 
     const noiseTokens = {
-      'ktp', 'ektp', 'sim', 'paspor', 'passport', 'id', 'foto', 'dokumen', 'document',
-      'img', 'dsc', 'dcim', 'whatsapp', 'image', 'screenshot', 'win', 'pxl', 'vid',
-      'scan', 'capture', 'camera', 'unknown', 'untitled', 'wa', 'at', 'pm', 'am', 'copy',
+      'ktp',
+      'ektp',
+      'sim',
+      'paspor',
+      'passport',
+      'id',
+      'foto',
+      'dokumen',
+      'document',
+      'img',
+      'dsc',
+      'dcim',
+      'whatsapp',
+      'image',
+      'screenshot',
+      'win',
+      'pxl',
+      'vid',
+      'scan',
+      'capture',
+      'camera',
+      'unknown',
+      'untitled',
+      'wa',
+      'at',
+      'pm',
+      'am',
+      'copy',
     };
 
     final withoutExt = filename.replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '');
@@ -221,7 +254,9 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.radius)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.radius),
+        ),
       ),
       builder: (ctx) => SafeArea(
         child: Container(
@@ -240,7 +275,9 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
               const SizedBox(height: 6),
               Text(
                 'Pilih metode pengambilan gambar kartu identitas tamu.',
-                style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 16),
               Row(
@@ -251,10 +288,16 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         side: const BorderSide(color: AppColors.brandNavy),
                       ),
-                      icon: const AppIcon.small(AppIcons.camera, color: AppColors.brandNavy),
+                      icon: const AppIcon.small(
+                        AppIcons.camera,
+                        color: AppColors.brandNavy,
+                      ),
                       label: const Text(
                         'Buka Kamera',
-                        style: TextStyle(color: AppColors.navy900, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          color: AppColors.navy900,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       onPressed: () {
                         Navigator.pop(ctx);
@@ -270,7 +313,10 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
                         backgroundColor: AppColors.brandNavy,
                         foregroundColor: AppColors.white,
                       ),
-                      icon: const AppIcon.small(AppIcons.image, color: AppColors.white),
+                      icon: const AppIcon.small(
+                        AppIcons.image,
+                        color: AppColors.white,
+                      ),
                       label: const Text(
                         'Pilih Galeri',
                         style: TextStyle(fontWeight: FontWeight.w600),
@@ -321,7 +367,8 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
           } catch (_) {
             setState(() {
               _isOcrLoading = false;
-              _errorMessage = 'Kamera tidak didukung di perangkat ini. Silakan pilih berkas foto KTP dari penyimpanan.';
+              _errorMessage =
+                  'Kamera tidak didukung di perangkat ini. Silakan pilih berkas foto KTP dari penyimpanan.';
             });
             return;
           }
@@ -391,7 +438,8 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
           ext = '.jpeg';
         }
       }
-      final uploadFilename = 'id_${_idType.toLowerCase()}_${DateTime.now().millisecondsSinceEpoch}$ext';
+      final uploadFilename =
+          'id_${_idType.toLowerCase()}_${DateTime.now().millisecondsSinceEpoch}$ext';
 
       Map<String, dynamic> ocrResult;
       bool usedFallback = false;
@@ -402,8 +450,10 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
           filename: uploadFilename,
           documentType: _idType,
         );
-        final hasServerId = serverResult['idNumber']?.toString().trim().isNotEmpty ?? false;
-        final hasServerName = serverResult['namaLengkap']?.toString().trim().isNotEmpty ?? false;
+        final hasServerId =
+            serverResult['idNumber']?.toString().trim().isNotEmpty ?? false;
+        final hasServerName =
+            serverResult['namaLengkap']?.toString().trim().isNotEmpty ?? false;
         if (hasServerId || hasServerName) {
           ocrResult = serverResult;
         } else {
@@ -425,7 +475,8 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
       final extractedId = ocrResult['idNumber']?.toString().trim() ?? '';
       final extractedName = ocrResult['namaLengkap']?.toString().trim() ?? '';
       final extractedAddr = ocrResult['alamat']?.toString().trim() ?? '';
-      final hasAnyExtracted = extractedId.isNotEmpty || extractedName.isNotEmpty;
+      final hasAnyExtracted =
+          extractedId.isNotEmpty || extractedName.isNotEmpty;
 
       setState(() {
         _isOcrLoading = false;
@@ -456,7 +507,9 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
         if (hasAnyExtracted) {
           AppFeedback.showSuccess(
             context,
-            title: usedFallback ? 'Data Terdeteksi dari Berkas' : 'Ekstraksi OCR Berhasil',
+            title: usedFallback
+                ? 'Data Terdeteksi dari Berkas'
+                : 'Ekstraksi OCR Berhasil',
             message: usedFallback
                 ? 'Data identitas ($_idType) terdeteksi. Silakan periksa kembali kelengkapannya.'
                 : 'Data identitas berhasil diekstrak oleh modul OCR. Silakan tinjau sebelum menyimpan.',
@@ -471,7 +524,10 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
         }
       }
     } catch (e) {
-      final rawErr = e.toString().replaceAll("Exception: ", "").replaceAll("Bad state: ", "");
+      final rawErr = e
+          .toString()
+          .replaceAll("Exception: ", "")
+          .replaceAll("Bad state: ", "");
       final friendlyError = rawErr.contains('cameraDelegate')
           ? 'Kamera tidak didukung pada sistem desktop ini. Silakan gunakan berkas foto KTP dari penyimpanan.'
           : 'Gagal memproses gambar: $rawErr';
@@ -642,7 +698,8 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
       720.0,
       mediaQuery.size.width - (isMobile ? 20 : 48),
     );
-    final availableHeight = mediaQuery.size.height - mediaQuery.viewInsets.bottom;
+    final availableHeight =
+        mediaQuery.size.height - mediaQuery.viewInsets.bottom;
     final dialogHeight = math.min(
       840.0,
       availableHeight * (isMobile ? 0.96 : 0.92),
@@ -748,857 +805,900 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                        if (_errorMessage != null) ...[
-                          Container(
-                            padding: const EdgeInsets.all(AppSpacing.sm),
-                            decoration: BoxDecoration(
-                              color: AppColors.statusErrorBg,
-                              borderRadius: AppRadius.roundedMd,
-                            ),
-                            child: Text(
-                              _errorMessage!,
-                              style: AppTypography.caption.copyWith(
-                                color: AppColors.statusOccupied,
+                            if (_errorMessage != null) ...[
+                              Container(
+                                padding: const EdgeInsets.all(AppSpacing.sm),
+                                decoration: BoxDecoration(
+                                  color: AppColors.statusErrorBg,
+                                  borderRadius: AppRadius.roundedMd,
+                                ),
+                                child: Text(
+                                  _errorMessage!,
+                                  style: AppTypography.caption.copyWith(
+                                    color: AppColors.statusOccupied,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                            ],
+
+                            // 1. Channel Selector
+                            Text(
+                              'Kanal Reservasi Pemesanan',
+                              style: AppTypography.bodySm.copyWith(
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-
-                        // 1. Channel Selector
-                        Text(
-                          'Kanal Reservasi Pemesanan',
-                          style: AppTypography.bodySm.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Builder(
-                          builder: (context) {
-                            final walkInCard = InkWell(
-                              onTap: () {
-                                setState(() {
-                                  _bookingSource = 'WALK_IN';
-                                  if (_paymentMethod == 'REDDOORZ_PREPAID') {
-                                    _paymentMethod = 'CASH';
-                                  }
-                                });
-                              },
-                              borderRadius: AppRadius.roundedMd,
-                              child: Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: _bookingSource == 'WALK_IN'
-                                      ? AppColors.navy100
-                                      : AppColors.surface,
-                                  border: Border.all(
-                                    color: _bookingSource == 'WALK_IN'
-                                        ? AppColors.navy700
-                                        : AppColors.border,
-                                    width: _bookingSource == 'WALK_IN' ? 2 : 1,
-                                  ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Builder(
+                              builder: (context) {
+                                final walkInCard = InkWell(
+                                  onTap: () {
+                                    setState(() {
+                                      _bookingSource = 'WALK_IN';
+                                      if (_paymentMethod ==
+                                          'REDDOORZ_PREPAID') {
+                                        _paymentMethod = 'CASH';
+                                      }
+                                    });
+                                  },
                                   borderRadius: AppRadius.roundedMd,
-                                ),
-                                child: Row(
-                                  children: [
-                                    AppIcon.medium(
-                                      AppIcons.guest,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
                                       color: _bookingSource == 'WALK_IN'
-                                          ? AppColors.navy700
-                                          : AppColors.textSecondary,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Walk-in (Offline)',
-                                            style: AppTypography.bodySm
-                                                .copyWith(
-                                                  fontWeight: FontWeight.w600,
-                                                  color:
-                                                      _bookingSource ==
-                                                          'WALK_IN'
-                                                      ? AppColors.navy900
-                                                      : AppColors.textPrimary,
-                                                ),
-                                          ),
-                                          Text(
-                                            'Tarif Standar Hotel',
-                                            style: AppTypography.caption,
-                                          ),
-                                        ],
+                                          ? AppColors.navy100
+                                          : AppColors.surface,
+                                      border: Border.all(
+                                        color: _bookingSource == 'WALK_IN'
+                                            ? AppColors.navy700
+                                            : AppColors.border,
+                                        width: _bookingSource == 'WALK_IN'
+                                            ? 2
+                                            : 1,
                                       ),
+                                      borderRadius: AppRadius.roundedMd,
                                     ),
-                                  ],
-                                ),
-                              ),
-                            );
-
-                            final redDoorzCard = InkWell(
-                              onTap: () {
-                                setState(() {
-                                  _bookingSource = 'REDDOORZ';
-                                  _paymentMethod = 'REDDOORZ_PREPAID';
-                                });
-                              },
-                              borderRadius: AppRadius.roundedMd,
-                              child: Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: _bookingSource == 'REDDOORZ'
-                                      ? AppColors.brandOrangeTint
-                                      : AppColors.surface,
-                                  border: Border.all(
-                                    color: _bookingSource == 'REDDOORZ'
-                                        ? AppColors.brandOrange
-                                        : AppColors.border,
-                                    width: _bookingSource == 'REDDOORZ' ? 2 : 1,
+                                    child: Row(
+                                      children: [
+                                        AppIcon.medium(
+                                          AppIcons.guest,
+                                          color: _bookingSource == 'WALK_IN'
+                                              ? AppColors.navy700
+                                              : AppColors.textSecondary,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'Walk-in (Offline)',
+                                                style: AppTypography.bodySm
+                                                    .copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color:
+                                                          _bookingSource ==
+                                                              'WALK_IN'
+                                                          ? AppColors.navy900
+                                                          : AppColors
+                                                                .textPrimary,
+                                                    ),
+                                              ),
+                                              Text(
+                                                'Tarif Standar Hotel',
+                                                style: AppTypography.caption,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
+                                );
+
+                                final redDoorzCard = InkWell(
+                                  onTap: () {
+                                    setState(() {
+                                      _bookingSource = 'REDDOORZ';
+                                      _paymentMethod = 'REDDOORZ_PREPAID';
+                                    });
+                                  },
                                   borderRadius: AppRadius.roundedMd,
-                                ),
-                                child: Row(
-                                  children: [
-                                    AppIcon.medium(
-                                      AppIcons.room,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
                                       color: _bookingSource == 'REDDOORZ'
-                                          ? AppColors.brandOrange
-                                          : AppColors.textSecondary,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'RedDoorz (Online)',
-                                            style: AppTypography.bodySm
-                                                .copyWith(
-                                                  fontWeight: FontWeight.w600,
-                                                  color:
-                                                      _bookingSource ==
-                                                          'REDDOORZ'
-                                                      ? AppColors.brandOrangeHover
-                                                      : AppColors.textPrimary,
-                                                ),
-                                          ),
-                                          Text(
-                                            'Wajib Booking Code OTA',
-                                            style: AppTypography.caption,
-                                          ),
-                                        ],
+                                          ? AppColors.brandOrangeTint
+                                          : AppColors.surface,
+                                      border: Border.all(
+                                        color: _bookingSource == 'REDDOORZ'
+                                            ? AppColors.brandOrange
+                                            : AppColors.border,
+                                        width: _bookingSource == 'REDDOORZ'
+                                            ? 2
+                                            : 1,
                                       ),
+                                      borderRadius: AppRadius.roundedMd,
                                     ),
-                                  ],
-                                ),
-                              ),
-                            );
-
-                            if (isMobile) {
-                              return Column(
-                                children: [
-                                  walkInCard,
-                                  const SizedBox(height: AppSpacing.sm),
-                                  redDoorzCard,
-                                ],
-                              );
-                            }
-
-                            return Row(
-                              children: [
-                                Expanded(child: walkInCard),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(child: redDoorzCard),
-                              ],
-                            );
-                          },
-                        ),
-
-                        if (_bookingSource == 'REDDOORZ') ...[
-                          const SizedBox(height: AppSpacing.md),
-                          AppTextField(
-                            label: 'Kode Booking RedDoorz',
-                            hint: 'Contoh: RD-89421',
-                            controller: _bookingCodeController,
-                            validator: (v) =>
-                                (_bookingSource == 'REDDOORZ' &&
-                                    (v == null || v.trim().isEmpty))
-                                ? 'Kode Booking RedDoorz wajib diisi'
-                                : null,
-                          ),
-                        ],
-
-                        const SizedBox(height: AppSpacing.md),
-
-                        // 2. OCR Section
-                        Container(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          decoration: BoxDecoration(
-                            color: AppColors.bg,
-                            borderRadius: AppRadius.roundedMd,
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Ekstraksi Kamera / OCR KTP Tamu',
-                                    style: AppTypography.bodySm.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.navy900,
+                                    child: Row(
+                                      children: [
+                                        AppIcon.medium(
+                                          AppIcons.room,
+                                          color: _bookingSource == 'REDDOORZ'
+                                              ? AppColors.brandOrange
+                                              : AppColors.textSecondary,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'RedDoorz (Online)',
+                                                style: AppTypography.bodySm
+                                                    .copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color:
+                                                          _bookingSource ==
+                                                              'REDDOORZ'
+                                                          ? AppColors
+                                                                .brandOrangeHover
+                                                          : AppColors
+                                                                .textPrimary,
+                                                    ),
+                                              ),
+                                              Text(
+                                                'Wajib Booking Code OTA',
+                                                style: AppTypography.caption,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  if (_isOcrExtracted)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.statusSuccessBg,
-                                        borderRadius: AppRadius.roundedSm,
-                                      ),
-                                      child: Text(
-                                        'Akurasi: ${(_ocrConfidence * 100).toInt()}% (Tinggi)',
-                                        style: AppTypography.overline.copyWith(
-                                          color: AppColors.statusAvailable,
+                                );
+
+                                if (isMobile) {
+                                  return Column(
+                                    children: [
+                                      walkInCard,
+                                      const SizedBox(height: AppSpacing.sm),
+                                      redDoorzCard,
+                                    ],
+                                  );
+                                }
+
+                                return Row(
+                                  children: [
+                                    Expanded(child: walkInCard),
+                                    const SizedBox(width: AppSpacing.md),
+                                    Expanded(child: redDoorzCard),
+                                  ],
+                                );
+                              },
+                            ),
+
+                            if (_bookingSource == 'REDDOORZ') ...[
+                              const SizedBox(height: AppSpacing.md),
+                              AppTextField(
+                                label: 'Kode Booking RedDoorz',
+                                hint: 'Contoh: RD-89421',
+                                controller: _bookingCodeController,
+                                validator: (v) =>
+                                    (_bookingSource == 'REDDOORZ' &&
+                                        (v == null || v.trim().isEmpty))
+                                    ? 'Kode Booking RedDoorz wajib diisi'
+                                    : null,
+                              ),
+                            ],
+
+                            const SizedBox(height: AppSpacing.md),
+
+                            // 2. OCR Section
+                            Container(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              decoration: BoxDecoration(
+                                color: AppColors.bg,
+                                borderRadius: AppRadius.roundedMd,
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Ekstraksi Kamera / OCR KTP Tamu',
+                                        style: AppTypography.bodySm.copyWith(
                                           fontWeight: FontWeight.w700,
+                                          color: AppColors.navy900,
                                         ),
                                       ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Pindai KTP untuk mengisi NIK, Nama, dan Alamat secara otomatis (< 2 detik) guna mempercepat antrean.',
-                                style: AppTypography.caption,
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: AppSpacing.md,
-                                runSpacing: AppSpacing.xs,
-                                children: [
-                                  AppButton(
-                                    label: _isOcrExtracted
-                                        ? 'Scan Ulang $_idType'
-                                        : 'Scan Dokumen Sekarang',
-                                    variant: AppButtonVariant.secondary,
-                                    icon: AppIcons.camera,
-                                    isLoading: _isOcrLoading,
-                                    onPressed: _requestCameraPermissionAndScan,
+                                      if (_isOcrExtracted)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.statusSuccessBg,
+                                            borderRadius: AppRadius.roundedSm,
+                                          ),
+                                          child: Text(
+                                            'Akurasi: ${(_ocrConfidence * 100).toInt()}% (Tinggi)',
+                                            style: AppTypography.overline
+                                                .copyWith(
+                                                  color:
+                                                      AppColors.statusAvailable,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
+                                  const SizedBox(height: 6),
                                   Text(
-                                    'Atau ketik langsung formulir di bawah',
+                                    'Pindai KTP untuk mengisi NIK, Nama, dan Alamat secara otomatis (< 2 detik) guna mempercepat antrean.',
                                     style: AppTypography.caption,
                                   ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Wrap(
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: AppSpacing.md,
+                                    runSpacing: AppSpacing.xs,
+                                    children: [
+                                      AppButton(
+                                        label: _isOcrExtracted
+                                            ? 'Scan Ulang $_idType'
+                                            : 'Scan Dokumen Sekarang',
+                                        variant: AppButtonVariant.secondary,
+                                        icon: AppIcons.camera,
+                                        isLoading: _isOcrLoading,
+                                        onPressed:
+                                            _requestCameraPermissionAndScan,
+                                      ),
+                                      Text(
+                                        'Atau ketik langsung formulir di bawah',
+                                        style: AppTypography.caption,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: AppSpacing.md),
+
+                            // Document Type Selection (KTP / PASSPORT / SIM)
+                            Text(
+                              'Jenis Dokumen Identitas Tamu',
+                              style: AppTypography.bodySm.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Wrap(
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.xs,
+                              children: ['KTP', 'PASSPORT', 'SIM', 'OTHER'].map(
+                                (type) {
+                                  final isSelected = _idType == type;
+                                  return ChoiceChip(
+                                    label: Text(
+                                      type == 'OTHER' ? 'Lainnya' : type,
+                                    ),
+                                    selected: isSelected,
+                                    selectedColor: AppColors.navy100,
+                                    labelStyle: TextStyle(
+                                      color: isSelected
+                                          ? AppColors.navy900
+                                          : AppColors.textSecondary,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                    onSelected: (selected) {
+                                      if (selected)
+                                        setState(() => _idType = type);
+                                    },
+                                  );
+                                },
+                              ).toList(),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+
+                            // Guest Data Fields - Responsive layout
+                            if (isMobile) ...[
+                              AppTextField(
+                                label: 'Nomor Identitas ($_idType)',
+                                hint: _idType == 'KTP'
+                                    ? '16 digit NIK'
+                                    : (_idType == 'PASSPORT'
+                                          ? 'Nomor Paspor'
+                                          : 'Nomor SIM'),
+                                controller: _nikController,
+                                isAutoFilled: _isOcrExtracted,
+                                keyboardType:
+                                    _idType == 'KTP' || _idType == 'SIM'
+                                    ? TextInputType.number
+                                    : TextInputType.text,
+                                validator: (v) =>
+                                    FlutterValidation.validateIdNumber(
+                                      v,
+                                      _idType,
+                                    ),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              AppTextField(
+                                label: 'Nama Lengkap Tamu',
+                                hint: 'Sesuai kartu identitas',
+                                controller: _nameController,
+                                isAutoFilled: _isOcrExtracted,
+                                validator: (v) =>
+                                    (v == null || v.trim().isEmpty)
+                                    ? 'Nama wajib diisi'
+                                    : null,
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              AppTextField(
+                                label: 'Nomor WhatsApp Tamu',
+                                hint:
+                                    '08... atau +62... (untuk pengingat check-out)',
+                                controller: _phoneController,
+                                keyboardType: TextInputType.phone,
+                                validator: (v) =>
+                                    FlutterValidation.validateWa(v),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              AppTextField(
+                                label: 'Alamat Domisili',
+                                hint: 'Kota / Alamat lengkap (opsional)',
+                                controller: _addressController,
+                                isAutoFilled: _isOcrExtracted,
+                              ),
+                            ] else ...[
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: AppTextField(
+                                      label: 'Nomor Identitas ($_idType)',
+                                      hint: _idType == 'KTP'
+                                          ? '16 digit NIK'
+                                          : (_idType == 'PASSPORT'
+                                                ? 'Nomor Paspor'
+                                                : 'Nomor SIM'),
+                                      controller: _nikController,
+                                      isAutoFilled: _isOcrExtracted,
+                                      keyboardType:
+                                          _idType == 'KTP' || _idType == 'SIM'
+                                          ? TextInputType.number
+                                          : TextInputType.text,
+                                      validator: (v) =>
+                                          FlutterValidation.validateIdNumber(
+                                            v,
+                                            _idType,
+                                          ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: AppTextField(
+                                      label: 'Nama Lengkap Tamu',
+                                      hint: 'Sesuai kartu identitas',
+                                      controller: _nameController,
+                                      isAutoFilled: _isOcrExtracted,
+                                      validator: (v) =>
+                                          (v == null || v.trim().isEmpty)
+                                          ? 'Nama wajib diisi'
+                                          : null,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: AppTextField(
+                                      label: 'Nomor WhatsApp Tamu',
+                                      hint:
+                                          '08... atau +62... (pengingat check-out)',
+                                      controller: _phoneController,
+                                      keyboardType: TextInputType.phone,
+                                      validator: (v) =>
+                                          FlutterValidation.validateWa(v),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: AppTextField(
+                                      label: 'Alamat Domisili',
+                                      hint: 'Kota / Alamat lengkap (opsional)',
+                                      controller: _addressController,
+                                      isAutoFilled: _isOcrExtracted,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ],
-                          ),
-                        ),
 
-                        const SizedBox(height: AppSpacing.md),
+                            const SizedBox(height: AppSpacing.md),
 
-                        // Document Type Selection (KTP / PASSPORT / SIM)
-                        Text(
-                          'Jenis Dokumen Identitas Tamu',
-                          style: AppTypography.bodySm.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.xs,
-                          children: ['KTP', 'PASSPORT', 'SIM', 'OTHER'].map((
-                            type,
-                          ) {
-                            final isSelected = _idType == type;
-                            return ChoiceChip(
-                              label: Text(type == 'OTHER' ? 'Lainnya' : type),
-                              selected: isSelected,
-                              selectedColor: AppColors.navy100,
-                              labelStyle: TextStyle(
-                                color: isSelected
-                                    ? AppColors.navy900
-                                    : AppColors.textSecondary,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                              onSelected: (selected) {
-                                if (selected) setState(() => _idType = type);
-                              },
-                            );
-                          }).toList(),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-
-                        // Guest Data Fields - Responsive layout
-                        if (isMobile) ...[
-                          AppTextField(
-                            label: 'Nomor Identitas ($_idType)',
-                            hint: _idType == 'KTP'
-                                ? '16 digit NIK'
-                                : (_idType == 'PASSPORT'
-                                      ? 'Nomor Paspor'
-                                      : 'Nomor SIM'),
-                            controller: _nikController,
-                            isAutoFilled: _isOcrExtracted,
-                            keyboardType: _idType == 'KTP' || _idType == 'SIM'
-                                ? TextInputType.number
-                                : TextInputType.text,
-                            validator: (v) =>
-                                FlutterValidation.validateIdNumber(v, _idType),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          AppTextField(
-                            label: 'Nama Lengkap Tamu',
-                            hint: 'Sesuai kartu identitas',
-                            controller: _nameController,
-                            isAutoFilled: _isOcrExtracted,
-                            validator: (v) => (v == null || v.trim().isEmpty)
-                                ? 'Nama wajib diisi'
-                                : null,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          AppTextField(
-                            label: 'Nomor WhatsApp Tamu',
-                            hint:
-                                '08... atau +62... (untuk pengingat check-out)',
-                            controller: _phoneController,
-                            keyboardType: TextInputType.phone,
-                            validator: (v) => FlutterValidation.validateWa(v),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          AppTextField(
-                            label: 'Alamat Domisili',
-                            hint: 'Kota / Alamat lengkap (opsional)',
-                            controller: _addressController,
-                            isAutoFilled: _isOcrExtracted,
-                          ),
-                        ] else ...[
-                          Row(
-                            children: [
-                              Expanded(
-                                child: AppTextField(
-                                  label: 'Nomor Identitas ($_idType)',
-                                  hint: _idType == 'KTP'
-                                      ? '16 digit NIK'
-                                      : (_idType == 'PASSPORT'
-                                            ? 'Nomor Paspor'
-                                            : 'Nomor SIM'),
-                                  controller: _nikController,
-                                  isAutoFilled: _isOcrExtracted,
-                                  keyboardType:
-                                      _idType == 'KTP' || _idType == 'SIM'
-                                      ? TextInputType.number
-                                      : TextInputType.text,
-                                  validator: (v) =>
-                                      FlutterValidation.validateIdNumber(
-                                        v,
-                                        _idType,
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: AppTextField(
-                                  label: 'Nama Lengkap Tamu',
-                                  hint: 'Sesuai kartu identitas',
-                                  controller: _nameController,
-                                  isAutoFilled: _isOcrExtracted,
-                                  validator: (v) =>
-                                      (v == null || v.trim().isEmpty)
-                                      ? 'Nama wajib diisi'
-                                      : null,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: AppTextField(
-                                  label: 'Nomor WhatsApp Tamu',
-                                  hint:
-                                      '08... atau +62... (pengingat check-out)',
-                                  controller: _phoneController,
-                                  keyboardType: TextInputType.phone,
-                                  validator: (v) =>
-                                      FlutterValidation.validateWa(v),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: AppTextField(
-                                  label: 'Alamat Domisili',
-                                  hint: 'Kota / Alamat lengkap (opsional)',
-                                  controller: _addressController,
-                                  isAutoFilled: _isOcrExtracted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-
-                        const SizedBox(height: AppSpacing.md),
-
-                        // Stay Duration & Payment Method - Simplified Clean Dropdown Section
-                        if (isMobile) ...[
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                            // Stay Duration & Payment Method - Simplified Clean Dropdown Section
+                            if (isMobile) ...[
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Durasi Menginap',
+                                        style: AppTypography.bodySm.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      _buildCheckOutBadge(),
+                                    ],
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  _buildDurationSection(),
+                                  const SizedBox(height: AppSpacing.md),
                                   Text(
-                                    'Durasi Menginap',
+                                    'Metode Pembayaran',
                                     style: AppTypography.bodySm.copyWith(
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.textPrimary,
                                     ),
                                   ),
-                                  _buildCheckOutBadge(),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  _buildPaymentDropdown(),
                                 ],
                               ),
-                              const SizedBox(height: AppSpacing.xs),
-                              _buildDurationSection(),
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                'Metode Pembayaran',
-                                style: AppTypography.bodySm.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              _buildPaymentDropdown(),
-                            ],
-                          ),
-                        ] else ...[
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
+                            ] else ...[
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              'Durasi Menginap',
+                                              style: AppTypography.bodySm
+                                                  .copyWith(
+                                                    fontWeight: FontWeight.w600,
+                                                    color:
+                                                        AppColors.textPrimary,
+                                                  ),
+                                            ),
+                                            _buildCheckOutBadge(),
+                                          ],
+                                        ),
+                                        const SizedBox(height: AppSpacing.xs),
+                                        _buildDurationSection(),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'Durasi Menginap',
+                                          'Metode Pembayaran',
                                           style: AppTypography.bodySm.copyWith(
                                             fontWeight: FontWeight.w600,
                                             color: AppColors.textPrimary,
                                           ),
                                         ),
-                                        _buildCheckOutBadge(),
-                                      ],
-                                    ),
-                                    const SizedBox(height: AppSpacing.xs),
-                                    _buildDurationSection(),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Metode Pembayaran',
-                                      style: AppTypography.bodySm.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: AppSpacing.xs),
-                                    _buildPaymentDropdown(),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-
-                        const SizedBox(height: AppSpacing.lg),
-
-                        // Interactive Manual / Dynamic Price Editor Card
-                        Container(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          decoration: BoxDecoration(
-                            color: _isManualPrice
-                                ? const Color(0xFFFFFBEB)
-                                : AppColors.navy50,
-                            borderRadius: AppRadius.roundedMd,
-                            border: Border.all(
-                              color: _isManualPrice
-                                  ? const Color(0xFFF59E0B)
-                                  : AppColors.border,
-                              width: _isManualPrice ? 1.5 : 1,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Flexible(
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            'Total Biaya Menginap',
-                                            style: AppTypography.bodySm
-                                                .copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.navy900,
-                                                ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        if (_isManualPrice)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFFDE68A),
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                            ),
-                                            child: const Text(
-                                              'Tarif Manual / Khusus',
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(0xFFB45309),
-                                              ),
-                                            ),
-                                          )
-                                        else
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.navy100,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                            ),
-                                            child: const Text(
-                                              'Standar Otomatis',
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.bold,
-                                                color: AppColors.navy700,
-                                              ),
-                                            ),
-                                          ),
+                                        const SizedBox(height: AppSpacing.xs),
+                                        _buildPaymentDropdown(),
                                       ],
                                     ),
                                   ),
-                                  if (_isManualPrice)
-                                    TextButton.icon(
-                                      style: TextButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 4,
-                                        ),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                      icon: const AppIcon.small(
-                                        AppIcons.reset,
-                                      ),
-                                      label: const Text(
-                                        'Reset ke Standar',
-                                        style: TextStyle(fontSize: 11),
-                                      ),
-                                      onPressed: _resetPriceToStandard,
-                                    ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
-                              if (isMobile) ...[
-                                TextField(
-                                  controller: _priceController,
-                                  keyboardType: TextInputType.number,
-                                  scrollPadding: const EdgeInsets.only(bottom: 120, top: 20),
-                                  scrollPhysics: const ClampingScrollPhysics(),
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                  ],
-                                  style: AppTypography.h2.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: _isManualPrice
-                                        ? const Color(0xFFB45309)
-                                        : AppColors.navy900,
-                                  ),
-                                  onChanged: (val) {
-                                    setState(() {
-                                      _isManualPrice = true;
-                                    });
-                                  },
-                                  decoration: InputDecoration(
-                                    prefixText: 'Rp ',
-                                    prefixStyle: AppTypography.h2.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      color: _isManualPrice
-                                          ? const Color(0xFFB45309)
-                                          : AppColors.navy900,
-                                    ),
-                                    filled: true,
-                                    fillColor: AppColors.surface,
-                                    isDense: true,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: AppRadius.rounded,
-                                      borderSide: BorderSide(
-                                        color: AppColors.border,
+                            ],
+
+                            const SizedBox(height: AppSpacing.lg),
+
+                            // Interactive Manual / Dynamic Price Editor Card
+                            Container(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              decoration: BoxDecoration(
+                                color: _isManualPrice
+                                    ? const Color(0xFFFFFBEB)
+                                    : AppColors.navy50,
+                                borderRadius: AppRadius.roundedMd,
+                                border: Border.all(
+                                  color: _isManualPrice
+                                      ? const Color(0xFFF59E0B)
+                                      : AppColors.border,
+                                  width: _isManualPrice ? 1.5 : 1,
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Flexible(
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                'Total Biaya Menginap',
+                                                style: AppTypography.bodySm
+                                                    .copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: AppColors.navy900,
+                                                    ),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            if (_isManualPrice)
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(
+                                                    0xFFFDE68A,
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
+                                                ),
+                                                child: const Text(
+                                                  'Tarif Manual / Khusus',
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: Color(0xFFB45309),
+                                                  ),
+                                                ),
+                                              )
+                                            else
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.navy100,
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
+                                                ),
+                                                child: const Text(
+                                                  'Standar Otomatis',
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: AppColors.navy700,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: AppRadius.rounded,
-                                      borderSide: BorderSide(
+                                      if (_isManualPrice)
+                                        TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                          ),
+                                          icon: const AppIcon.small(
+                                            AppIcons.reset,
+                                          ),
+                                          label: const Text(
+                                            'Reset ke Standar',
+                                            style: TextStyle(fontSize: 11),
+                                          ),
+                                          onPressed: _resetPriceToStandard,
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  if (isMobile) ...[
+                                    TextField(
+                                      controller: _priceController,
+                                      keyboardType: TextInputType.number,
+                                      scrollPadding: const EdgeInsets.only(
+                                        bottom: 120,
+                                        top: 20,
+                                      ),
+                                      scrollPhysics:
+                                          const ClampingScrollPhysics(),
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                      ],
+                                      style: AppTypography.h2.copyWith(
+                                        fontWeight: FontWeight.w800,
                                         color: _isManualPrice
-                                            ? const Color(0xFFF59E0B)
-                                            : AppColors.border,
+                                            ? const Color(0xFFB45309)
+                                            : AppColors.navy900,
                                       ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: AppRadius.rounded,
-                                      borderSide: const BorderSide(
-                                        color: AppColors.navy900,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.sm),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      'Standar: ${currencyFormatter.format(widget.room.basePricePerNight)}/malam',
-                                      style: AppTypography.caption.copyWith(
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Total: ${currencyFormatter.format(widget.room.basePricePerNight * _totalNights)}',
-                                      style: AppTypography.caption.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.navy700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ] else
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      flex: 3,
-                                      child: TextField(
-                                        controller: _priceController,
-                                        keyboardType: TextInputType.number,
-                                        scrollPadding: const EdgeInsets.only(bottom: 120, top: 20),
-                                        scrollPhysics: const ClampingScrollPhysics(),
-                                        inputFormatters: [
-                                          FilteringTextInputFormatter
-                                              .digitsOnly,
-                                        ],
-                                        style: AppTypography.h2.copyWith(
+                                      onChanged: (val) {
+                                        setState(() {
+                                          _isManualPrice = true;
+                                        });
+                                      },
+                                      decoration: InputDecoration(
+                                        prefixText: 'Rp ',
+                                        prefixStyle: AppTypography.h2.copyWith(
                                           fontWeight: FontWeight.w800,
                                           color: _isManualPrice
                                               ? const Color(0xFFB45309)
                                               : AppColors.navy900,
                                         ),
-                                        onChanged: (val) {
-                                          setState(() {
-                                            _isManualPrice = true;
-                                          });
-                                        },
-                                        decoration: InputDecoration(
-                                          prefixText: 'Rp ',
-                                          prefixStyle: AppTypography.h2
-                                              .copyWith(
-                                                fontWeight: FontWeight.w800,
-                                                color: _isManualPrice
-                                                    ? const Color(0xFFB45309)
-                                                    : AppColors.navy900,
-                                              ),
-                                          filled: true,
-                                          fillColor: AppColors.surface,
-                                          isDense: true,
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 10,
-                                              ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
+                                        filled: true,
+                                        fillColor: AppColors.surface,
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 10,
                                             ),
-                                            borderSide: BorderSide(
-                                              color: AppColors.border,
-                                            ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: AppRadius.rounded,
+                                          borderSide: BorderSide(
+                                            color: AppColors.border,
                                           ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                            borderSide: BorderSide(
-                                              color: _isManualPrice
-                                                  ? const Color(0xFFF59E0B)
-                                                  : AppColors.border,
-                                            ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: AppRadius.rounded,
+                                          borderSide: BorderSide(
+                                            color: _isManualPrice
+                                                ? const Color(0xFFF59E0B)
+                                                : AppColors.border,
                                           ),
-                                          focusedBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                            borderSide: const BorderSide(
-                                              color: AppColors.navy900,
-                                              width: 1.5,
-                                            ),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: AppRadius.rounded,
+                                          borderSide: const BorderSide(
+                                            color: AppColors.navy900,
+                                            width: 1.5,
                                           ),
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: AppSpacing.md),
-                                    Expanded(
-                                      flex: 2,
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Tarif Standar Unit:',
-                                            style: AppTypography.caption
-                                                .copyWith(
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                ),
+                                    const SizedBox(height: AppSpacing.sm),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          'Standar: ${currencyFormatter.format(widget.room.basePricePerNight)}/malam',
+                                          style: AppTypography.caption.copyWith(
+                                            color: AppColors.textSecondary,
                                           ),
-                                          Text(
-                                            '${currencyFormatter.format(widget.room.basePricePerNight)} / malam',
-                                            style: AppTypography.bodySm
-                                                .copyWith(
-                                                  fontWeight: FontWeight.w600,
-                                                ),
+                                        ),
+                                        Text(
+                                          'Total: ${currencyFormatter.format(widget.room.basePricePerNight * _totalNights)}',
+                                          style: AppTypography.caption.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.navy700,
                                           ),
-                                          Text(
-                                            'Total Standar: ${currencyFormatter.format(widget.room.basePricePerNight * _totalNights)}',
-                                            style: AppTypography.caption
-                                                .copyWith(
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '💡 Nominal di atas dapat diubah manual secara bebas untuk diskon khusus, promo offline, atau negosiasi harga kamar.',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontStyle: FontStyle.italic,
-                                  color: _isManualPrice
-                                      ? const Color(0xFF92400E)
-                                      : AppColors.textSecondary,
-                                ),
+                                  ] else
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          flex: 3,
+                                          child: TextField(
+                                            controller: _priceController,
+                                            keyboardType: TextInputType.number,
+                                            scrollPadding:
+                                                const EdgeInsets.only(
+                                                  bottom: 120,
+                                                  top: 20,
+                                                ),
+                                            scrollPhysics:
+                                                const ClampingScrollPhysics(),
+                                            inputFormatters: [
+                                              FilteringTextInputFormatter
+                                                  .digitsOnly,
+                                            ],
+                                            style: AppTypography.h2.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                              color: _isManualPrice
+                                                  ? const Color(0xFFB45309)
+                                                  : AppColors.navy900,
+                                            ),
+                                            onChanged: (val) {
+                                              setState(() {
+                                                _isManualPrice = true;
+                                              });
+                                            },
+                                            decoration: InputDecoration(
+                                              prefixText: 'Rp ',
+                                              prefixStyle: AppTypography.h2
+                                                  .copyWith(
+                                                    fontWeight: FontWeight.w800,
+                                                    color: _isManualPrice
+                                                        ? const Color(
+                                                            0xFFB45309,
+                                                          )
+                                                        : AppColors.navy900,
+                                                  ),
+                                              filled: true,
+                                              fillColor: AppColors.surface,
+                                              isDense: true,
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 10,
+                                                  ),
+                                              border: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                borderSide: BorderSide(
+                                                  color: AppColors.border,
+                                                ),
+                                              ),
+                                              enabledBorder: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                borderSide: BorderSide(
+                                                  color: _isManualPrice
+                                                      ? const Color(0xFFF59E0B)
+                                                      : AppColors.border,
+                                                ),
+                                              ),
+                                              focusedBorder: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                borderSide: const BorderSide(
+                                                  color: AppColors.navy900,
+                                                  width: 1.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: AppSpacing.md),
+                                        Expanded(
+                                          flex: 2,
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'Tarif Standar Unit:',
+                                                style: AppTypography.caption
+                                                    .copyWith(
+                                                      color: AppColors
+                                                          .textSecondary,
+                                                    ),
+                                              ),
+                                              Text(
+                                                '${currencyFormatter.format(widget.room.basePricePerNight)} / malam',
+                                                style: AppTypography.bodySm
+                                                    .copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                              ),
+                                              Text(
+                                                'Total Standar: ${currencyFormatter.format(widget.room.basePricePerNight * _totalNights)}',
+                                                style: AppTypography.caption
+                                                    .copyWith(
+                                                      color: AppColors
+                                                          .textSecondary,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '💡 Nominal di atas dapat diubah manual secara bebas untuk diskon khusus, promo offline, atau negosiasi harga kamar.',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontStyle: FontStyle.italic,
+                                      color: _isManualPrice
+                                          ? const Color(0xFF92400E)
+                                          : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+
+                const Divider(height: 16),
+
+                // Modal Footer - Responsive Layout
+                if (isMobile)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppButton(
+                          label: 'Batal',
+                          variant: AppButtonVariant.outline,
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => Navigator.of(context).pop(false),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        flex: 2,
+                        child: AppButton(
+                          label: 'Pratinjau Invoice',
+                          variant: AppButtonVariant.primary,
+                          icon: AppIcons.checkIn,
+                          isLoading: _isSubmitting,
+                          loadingLabel: 'Menyimpan…',
+                          onPressed: _isSubmitting ? null : _handleSubmit,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      AppButton(
+                        label: 'Batal',
+                        variant: AppButtonVariant.outline,
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(false),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      AppButton(
+                        label: 'Pratinjau Invoice & Selesaikan',
+                        variant: AppButtonVariant.primary,
+                        icon: AppIcons.checkIn,
+                        isLoading: _isSubmitting,
+                        loadingLabel: 'Menyimpan…',
+                        onPressed: _isSubmitting ? null : _handleSubmit,
+                      ),
+                    ],
+                  ),
+              ],
             ),
-
-            const Divider(height: 16),
-
-            // Modal Footer - Responsive Layout
-            if (isMobile)
-              Row(
-                children: [
-                  Expanded(
-                    child: AppButton(
-                      label: 'Batal',
-                      variant: AppButtonVariant.outline,
-                      onPressed: _isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(false),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    flex: 2,
-                    child: AppButton(
-                      label: 'Pratinjau Invoice',
-                      variant: AppButtonVariant.primary,
-                      icon: AppIcons.checkIn,
-                      isLoading: _isSubmitting,
-                      loadingLabel: 'Menyimpan…',
-                      onPressed: _isSubmitting ? null : _handleSubmit,
-                    ),
-                  ),
-                ],
-              )
-            else
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  AppButton(
-                    label: 'Batal',
-                    variant: AppButtonVariant.outline,
-                    onPressed: _isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop(false),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  AppButton(
-                    label: 'Pratinjau Invoice & Selesaikan',
-                    variant: AppButtonVariant.primary,
-                    icon: AppIcons.checkIn,
-                    isLoading: _isSubmitting,
-                    loadingLabel: 'Menyimpan…',
-                    onPressed: _isSubmitting ? null : _handleSubmit,
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ),
+          ),
         ),
       ),
     );
@@ -1619,10 +1719,7 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const AppIcon.small(
-            AppIcons.calendar,
-            color: AppColors.navy700,
-          ),
+          const AppIcon.small(AppIcons.calendar, color: AppColors.navy700),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -1773,10 +1870,7 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
               value: 1,
               child: Row(
                 children: [
-                  const AppIcon.small(
-                    AppIcons.room,
-                    color: AppColors.navy700,
-                  ),
+                  const AppIcon.small(AppIcons.room, color: AppColors.navy700),
                   const SizedBox(width: 8),
                   Text(
                     '1 Hari (1 Malam)',
@@ -1794,10 +1888,7 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
               value: 3,
               child: Row(
                 children: [
-                  const AppIcon.small(
-                    AppIcons.room,
-                    color: AppColors.navy700,
-                  ),
+                  const AppIcon.small(AppIcons.room, color: AppColors.navy700),
                   const SizedBox(width: 8),
                   Text(
                     '3 Hari (3 Malam)',
@@ -1815,10 +1906,7 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
               value: 5,
               child: Row(
                 children: [
-                  const AppIcon.small(
-                    AppIcons.room,
-                    color: AppColors.navy700,
-                  ),
+                  const AppIcon.small(AppIcons.room, color: AppColors.navy700),
                   const SizedBox(width: 8),
                   Text(
                     '5 Hari (5 Malam)',
