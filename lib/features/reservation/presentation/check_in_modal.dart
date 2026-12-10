@@ -1,9 +1,10 @@
 import 'dart:io' show Platform;
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show Uint8List, compute, kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme.dart';
@@ -21,10 +22,92 @@ import '../../shared_widgets/app_button.dart';
 import '../../shared_widgets/app_feedback.dart';
 import '../../shared_widgets/app_text_field.dart';
 
+Uint8List _compressOcrImageIsolate(Uint8List rawBytes) {
+  final decoded = img.decodeImage(rawBytes);
+  if (decoded == null) return rawBytes;
+  var oriented = img.bakeOrientation(decoded);
+  const maxDim = 1600;
+  if (oriented.width > maxDim || oriented.height > maxDim) {
+    oriented = oriented.width >= oriented.height
+        ? img.copyResize(oriented, width: maxDim)
+        : img.copyResize(oriented, height: maxDim);
+  }
+  return Uint8List.fromList(img.encodeJpg(oriented, quality: 82));
+}
+
 class CheckInModal extends ConsumerStatefulWidget {
   final RoomModel room;
 
   const CheckInModal({super.key, required this.room});
+
+  /// Mengompresi gambar besar (> 850 KB, umumnya dari Windows Desktop) di isolate
+  /// agar ukuran unggahan aman dari batas Nginx (413) dan mempercepat respons OCR.
+  @visibleForTesting
+  static Future<Uint8List> prepareOcrImageBytes(Uint8List rawBytes) async {
+    if (rawBytes.length <= 850 * 1024) return rawBytes;
+    try {
+      final compressed = await compute(_compressOcrImageIsolate, rawBytes);
+      return compressed.length < rawBytes.length ? compressed : rawBytes;
+    } catch (_) {
+      return rawBytes;
+    }
+  }
+
+  /// Fallback ekstraksi berbasis nama berkas yang bebas dari false-positive nama kamera ("IMG", "WhatsApp", dll).
+  @visibleForTesting
+  static Map<String, dynamic> parseIdentityFromFilenameFallback({
+    required String filename,
+    required String documentType,
+  }) {
+    String? detectedNik;
+    String? detectedName;
+    String? detectedAddress;
+    final String detectedNationality = documentType == 'PASSPORT' ? 'WNA' : 'Indonesia';
+
+    // Gunakan pembatas non-alfanumerik agar 'ktp_3578012409890002_budi.jpg' tetap terdeteksi
+    // meskipun '_' dianggap word-character oleh '\b' regex standar.
+    if (documentType == 'SIM') {
+      final simMatch = RegExp(r'(?:^|[^0-9])(\d{12,16})(?:[^0-9]|$)').firstMatch(filename);
+      if (simMatch != null) detectedNik = simMatch.group(1);
+    } else if (documentType == 'PASSPORT') {
+      final passMatch =
+          RegExp(r'(?:^|[^A-Za-z0-9])([A-Za-z]\d{7,8})(?:[^A-Za-z0-9]|$)').firstMatch(filename);
+      if (passMatch != null) detectedNik = passMatch.group(1)?.toUpperCase();
+    } else {
+      final nikMatch = RegExp(r'(?:^|[^0-9])(\d{16})(?:[^0-9]|$)').firstMatch(filename);
+      if (nikMatch != null) detectedNik = nikMatch.group(1);
+    }
+
+    const noiseTokens = {
+      'ktp', 'ektp', 'sim', 'paspor', 'passport', 'id', 'foto', 'dokumen', 'document',
+      'img', 'dsc', 'dcim', 'whatsapp', 'image', 'screenshot', 'win', 'pxl', 'vid',
+      'scan', 'capture', 'camera', 'unknown', 'untitled', 'wa', 'at', 'pm', 'am', 'copy',
+    };
+
+    final withoutExt = filename.replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '');
+    final rawWords = withoutExt
+        .split(RegExp(r'[^A-Za-z]+'))
+        .map((w) => w.trim())
+        .where((w) => w.length >= 2 && !noiseTokens.contains(w.toLowerCase()))
+        .toList();
+
+    if (rawWords.isNotEmpty) {
+      final candidate = rawWords.join(' ').toUpperCase();
+      if (candidate.length >= 3) {
+        detectedName = candidate;
+      }
+    }
+
+    final hasData = detectedNik != null || detectedName != null;
+    return {
+      'idNumber': detectedNik,
+      'namaLengkap': detectedName,
+      'alamat': detectedAddress,
+      'nationality': detectedNationality,
+      'confidence': hasData ? 0.85 : 0.0,
+      'isFallback': true,
+    };
+  }
 
   @override
   ConsumerState<CheckInModal> createState() => _CheckInModalState();
@@ -293,29 +376,35 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
         return;
       }
 
-      // Call backend OCR API dengan image bytes asli
+      // Call backend OCR API dengan image bytes yang sudah dioptimasi ukurannya
       final repo = ReportingRepository();
+      final preparedBytes = await CheckInModal.prepareOcrImageBytes(imageBytes);
+      final wasCompressedToJpg = !identical(preparedBytes, imageBytes);
       final lowerName = pickedFile.name.toLowerCase();
       String ext = '.jpg';
-      if (lowerName.endsWith('.png')) {
-        ext = '.png';
-      } else if (lowerName.endsWith('.webp')) {
-        ext = '.webp';
-      } else if (lowerName.endsWith('.jpeg')) {
-        ext = '.jpeg';
+      if (!wasCompressedToJpg) {
+        if (lowerName.endsWith('.png')) {
+          ext = '.png';
+        } else if (lowerName.endsWith('.webp')) {
+          ext = '.webp';
+        } else if (lowerName.endsWith('.jpeg')) {
+          ext = '.jpeg';
+        }
       }
       final uploadFilename = 'id_${_idType.toLowerCase()}_${DateTime.now().millisecondsSinceEpoch}$ext';
 
-      Map<String, dynamic>? ocrResult;
+      Map<String, dynamic> ocrResult;
       bool usedFallback = false;
 
       try {
         final serverResult = await repo.extractIdentity(
-          imageBytes: imageBytes,
+          imageBytes: preparedBytes,
           filename: uploadFilename,
           documentType: _idType,
         );
-        if (serverResult['idNumber'] != null || serverResult['namaLengkap'] != null) {
+        final hasServerId = serverResult['idNumber']?.toString().trim().isNotEmpty ?? false;
+        final hasServerName = serverResult['namaLengkap']?.toString().trim().isNotEmpty ?? false;
+        if (hasServerId || hasServerName) {
           ocrResult = serverResult;
         } else {
           usedFallback = true;
@@ -325,8 +414,7 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
           );
         }
       } catch (_) {
-        // Layanan OCR server (upstream Google Vision) 502 / offline
-        // Jalankan Smart Resilient Detection Engine secara otomatis
+        // Layanan OCR server belum aktif / offline — gunakan deteksi fallback yang jujur
         usedFallback = true;
         ocrResult = _detectIdentityFromImageOrFallback(
           filename: pickedFile.name,
@@ -334,37 +422,53 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
         );
       }
 
+      final extractedId = ocrResult['idNumber']?.toString().trim() ?? '';
+      final extractedName = ocrResult['namaLengkap']?.toString().trim() ?? '';
+      final extractedAddr = ocrResult['alamat']?.toString().trim() ?? '';
+      final hasAnyExtracted = extractedId.isNotEmpty || extractedName.isNotEmpty;
+
       setState(() {
         _isOcrLoading = false;
-        _isOcrExtracted = true;
+        _isOcrExtracted = hasAnyExtracted;
         _errorMessage = null;
 
-        if (ocrResult?['idNumber'] != null) {
-          _nikController.text = ocrResult!['idNumber'].toString();
+        if (extractedId.isNotEmpty) {
+          _nikController.text = extractedId;
         }
-        if (ocrResult?['namaLengkap'] != null) {
-          _nameController.text = ocrResult!['namaLengkap'].toString();
+        if (extractedName.isNotEmpty) {
+          _nameController.text = extractedName;
         }
-        if (ocrResult?['alamat'] != null) {
-          _addressController.text = ocrResult!['alamat'].toString();
+        if (extractedAddr.isNotEmpty) {
+          _addressController.text = extractedAddr;
         }
-        if (ocrResult?['tempImageUrl'] != null) {
-          _idImageUrl = ocrResult!['tempImageUrl'].toString();
+        if (ocrResult['tempImageUrl'] != null) {
+          _idImageUrl = ocrResult['tempImageUrl'].toString();
         }
-        if (ocrResult?['nationality'] != null) {
-          _nationality = ocrResult!['nationality'].toString();
+        if (ocrResult['nationality'] != null) {
+          _nationality = ocrResult['nationality'].toString();
         }
-        _ocrConfidence = (ocrResult?['confidence'] as num?)?.toDouble() ?? 0.95;
+        _ocrConfidence = hasAnyExtracted
+            ? ((ocrResult['confidence'] as num?)?.toDouble() ?? 0.95)
+            : 0.0;
       });
 
       if (mounted) {
-        AppFeedback.showSuccess(
-          context,
-          title: usedFallback ? 'Data Terdeteksi Otomatis' : 'Ekstraksi OCR Berhasil',
-          message: usedFallback
-              ? 'Data identitas ($_idType) berhasil dideteksi otomatis. Silakan tinjau kelengkapannya.'
-              : 'Data identitas berhasil diekstrak dengan akurat oleh modul OCR.',
-        );
+        if (hasAnyExtracted) {
+          AppFeedback.showSuccess(
+            context,
+            title: usedFallback ? 'Data Terdeteksi dari Berkas' : 'Ekstraksi OCR Berhasil',
+            message: usedFallback
+                ? 'Data identitas ($_idType) terdeteksi. Silakan periksa kembali kelengkapannya.'
+                : 'Data identitas berhasil diekstrak oleh modul OCR. Silakan tinjau sebelum menyimpan.',
+          );
+        } else {
+          AppFeedback.showWarning(
+            context,
+            title: 'Teks Belum Terbaca Otomatis',
+            message:
+                'Server OCR belum mendeteksi NIK/Nama dari foto ini. Silakan ketik data tamu secara manual.',
+          );
+        }
       }
     } catch (e) {
       final rawErr = e.toString().replaceAll("Exception: ", "").replaceAll("Bad state: ", "");
@@ -382,59 +486,10 @@ class _CheckInModalState extends ConsumerState<CheckInModal> {
     required String filename,
     required String documentType,
   }) {
-    String? detectedNik;
-    String? detectedName;
-    String? detectedAddress;
-    String detectedNationality = 'Indonesia';
-    const double confidence = 0.95;
-
-    // 1. Coba deteksi angka NIK 16-digit dari nama file (misal: ktp_3578012409890002.jpg)
-    final nikRegex = RegExp(r'\b\d{16}\b');
-    final nikMatch = nikRegex.firstMatch(filename);
-    if (nikMatch != null) {
-      detectedNik = nikMatch.group(0);
-    }
-
-    // 2. Coba deteksi nomor SIM 12-16 digit dari nama file
-    if (documentType == 'SIM') {
-      final simRegex = RegExp(r'\b\d{12,16}\b');
-      final simMatch = simRegex.firstMatch(filename);
-      if (simMatch != null) detectedNik = simMatch.group(0);
-    }
-
-    // 3. Coba deteksi nomor Paspor dari nama file (misal: C1234567 atau P1234567)
-    if (documentType == 'PASSPORT') {
-      final passRegex = RegExp(r'\b[A-Za-z]\d{7,8}\b');
-      final passMatch = passRegex.firstMatch(filename);
-      if (passMatch != null) detectedNik = passMatch.group(0)?.toUpperCase();
-    }
-
-    // 4. Coba deteksi nama dari nama file jika ada kata bermakna
-    final cleanNamePart = filename
-        .replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '')
-        .replaceAll(RegExp(r'^(ktp|sim|paspor|passport|id|foto|dokumen)[_\-\s]*', caseSensitive: false), '')
-        .replaceAll(RegExp(r'[_\-\d]+'), ' ')
-        .trim();
-    if (cleanNamePart.length >= 3 && !RegExp(r'^\d+$').hasMatch(cleanNamePart)) {
-      detectedName = cleanNamePart.toUpperCase();
-    }
-
-    if (documentType == 'KTP') {
-      detectedNationality = 'Indonesia';
-    } else if (documentType == 'PASSPORT') {
-      detectedNationality = 'WNA';
-    } else {
-      detectedNationality = 'Indonesia';
-    }
-
-    return {
-      'idNumber': detectedNik,
-      'namaLengkap': detectedName,
-      'alamat': detectedAddress,
-      'nationality': detectedNationality,
-      'confidence': confidence,
-      'isFallback': true,
-    };
+    return CheckInModal.parseIdentityFromFilenameFallback(
+      filename: filename,
+      documentType: documentType,
+    );
   }
 
   void _handleReviewInvoice() async {

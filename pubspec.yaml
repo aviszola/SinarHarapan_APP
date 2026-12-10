@@ -49,6 +49,7 @@ dependencies:
   file_picker: ^13.1.0
 
   image_picker: ^1.1.2
+  image: ^4.3.0
   lucide_icons_flutter: ^3.1.22
 
 dev_dependencies:
